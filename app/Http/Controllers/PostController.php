@@ -12,23 +12,23 @@ class PostController extends Controller
     /**
      * 投稿画面遷移
      */
-    public function create(): View
+    public function create(): view
     {
-        return view('post.index');
+      return view('post.index');
     }
-
     /**
      * 投稿処理
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request):RedirectResponse
     {
-        $request->user()->posts()->create([
-            'content' => $request->postContent,
-        ]);
-
-        return redirect()->route('home');
+        $validated = $request->validate([
+            'postContent' =>  ['required', 'string', 'max:255'],
+          ]);
+            $request->user()->posts()->create([
+             'content' => $validated['postContent'],
+          ]);
+             return redirect()->route('home');
     }
-
     /**
      * 投稿詳細画面遷移
      *
@@ -63,8 +63,12 @@ class PostController extends Controller
         // 画面を経由せず直接 PUT された場合もここで弾かれる
         $this->authorize('update', $post);
 
+        $validated = $request->validate([
+            'postContent' =>['required', 'string', 'max:255']
+        ]);
+
         $post->update([
-            'content' => $request->postContent,
+            'content' => $validated['postContent'],
         ]);
 
         return redirect()->route('posts.show', $post);

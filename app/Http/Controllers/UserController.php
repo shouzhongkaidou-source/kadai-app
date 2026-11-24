@@ -6,6 +6,9 @@ use App\Http\Requests\ProfileRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+
 use Illuminate\View\View;
 
 class UserController extends Controller
@@ -14,13 +17,13 @@ class UserController extends Controller
      * 1ページあたりの投稿表示件数
      */
     private const PER_PAGE = 20;
+    
 
     /**
      * ユーザー画面遷移
      */
     public function show(Request $request, User $user): View
     {
-        $user = User::find(3);
 
         // フォロー数 / フォロワー数を件数クエリだけで取得する
         $user->loadCount(['followings', 'followers']);
@@ -75,7 +78,20 @@ class UserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        // TODO 登録処理
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255' ],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email' ],
+            'password' => ['required','string', 'min:8' , 'confirmed'],
+        ]);
+
+        $user = User::create([
+              'name' => $validated['name' ],
+            'email' => $validated['email' ],
+            'password' =>  Hash::make($validated['password']),
+        ]);
+    
+        Auth::login($user);
+       $request->session()->regenerate();
 
         return redirect()->route('home');
     }
